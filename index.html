@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sagec Plan Élec — V3 UX+ (Fix)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">Sagec — Plan Élec</div>
+      <div class="meta">
+        <label>Logement <input id="numeroLogement" placeholder="A12"/></label>
+        <label>Résidence <input id="nomResidence" placeholder="Les Tilleuls"/></label>
+        <label class="file-label">
+          Importer plan (PNG/JPG/PDF)
+          <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.pdf,application/pdf"/>
+        </label>
+        <div id="pdfControls" class="pdf-controls" style="display:none;">
+          <button id="prevPage" title="Page précédente">◀</button>
+          <span id="pageInfo">1 / 1</span>
+          <button id="nextPage" title="Page suivante">▶</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div id="canvasWrap" class="canvas-wrap">
+        <canvas id="planCanvas"></canvas>
+        <div class="hint">
+          Molette : zoom • Viseur : déplacer • Double‑clic : terminer circuit • Suppr : supprimer
+        </div>
+        <div id="starter" class="starter">
+          <div class="card">
+            <h3>Bienvenue 👋</h3>
+            <p>Importez un plan (PNG/JPG/PDF), puis utilisez les outils à droite.</p>
+            <ul>
+              <li>📌 <b>+ Ajouter</b> → Choisissez un élément (hauteur demandée sauf lampe).</li>
+              <li>🔌 <b>Câble</b> → Tracez vos circuits (double‑clic pour finir).</li>
+              <li>🧽 <b>Gomme</b> → Efface des éléments du plan importé.</li>
+              <li>🎯 <b>Viseur</b> → Déplacez le plan.</li>
+              <li>⬇️ <b>Télécharger</b> → Export PNG HD net.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barre d'outils verticale à droite -->
+      <aside class="rightbar">
+        <button class="tool-btn" id="toolMask" title="Gomme (effacer sur le plan)">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M3 16l7-7 7 7-4 4H7z" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>Gomme</span>
+        </button>
+
+        <button class="tool-btn" id="toolAdd" title="Ajouter des éléments">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Ajouter</span>
+        </button>
+
+        <button class="tool-btn" id="toolCircuit" title="Tracer un circuit">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 12c2-4 6-4 8 0s6 4 8 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Circuit</span>
+        </button>
+
+        <button class="tool-btn" id="toolPan" title="Viseur (déplacer le plan)">
+          <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Viseur</span>
+        </button>
+
+        <button class="tool-btn" id="toolUndo" title="Annuler (Ctrl+Z)">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 14l-4-4 4-4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20a8 8 0 0 0-8-8H5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Annuler</span>
+        </button>
+
+        <button class="tool-btn primary" id="toolDownload" title="Télécharger le document final">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v12M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 21h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Télécharger</span>
+        </button>
+      </aside>
+
+      <!-- Panneau latéral d'ajout (ouvre avec +) -->
+      <aside class="palette hidden" id="palette">
+        <div class="palette-header">
+          <div>Éléments à ajouter</div>
+          <button id="closePalette" title="Fermer">✕</button>
+        </div>
+        <div class="palette-list">
+          <button class="elt" data-type="prise_standard">Prise 16A</button>
+          <button class="elt" data-type="prise_etanche">Prise étanche</button>
+          <button class="elt" data-type="prise_rj45">Prise RJ45</button>
+          <button class="elt" data-type="prise_tv">Prise TV</button>
+          <button class="elt" data-type="prise_micro_onde">Prise Micro-ondes</button>
+          <button class="elt" data-type="prise_four">Prise Four</button>
+          <button class="elt" data-type="prise_frigo">Prise Frigo</button>
+          <button class="elt" data-type="prise_mal">Prise MAL</button>
+          <button class="elt" data-type="prise_lave_vaisselle">Prise LV</button>
+          <button class="elt" data-type="seche_linge">Sèche-linge</button>
+          <button class="elt" data-type="seche_serviette">Sèche-serviette</button>
+          <button class="elt" data-type="robinet_puisage">Robinet de puisage</button>
+          <button class="elt" data-type="interrupteur">Interrupteur</button>
+          <button class="elt" data-type="lampe">Point lumineux</button>
+        </div>
+        <div id="heightPicker" class="height-picker hidden">
+          <label>Hauteur (cm) <input id="heightCm" type="number" min="0" max="300" value="30"/></label>
+          <button id="confirmHeight">OK</button>
+        </div>
+
+        <div id="maskControls" class="mask-controls hidden">
+          <label>Taille gomme <input id="maskSize" type="range" min="10" max="200" value="60"/></label>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- PDF.js local (fichiers à ajouter dans /libs/pdfjs/) -->
+  <script>
+    window.__PDF_LOCAL__ = false;
+    (function tryLocal(){
+      var s = document.createElement('script');
+      s.src = './libs/pdfjs/pdf.min.js';
+      s.onload = function(){
+        if (window.pdfjsLib) {
+          window.__PDF_LOCAL__ = true;
+          try { pdfjsLib.GlobalWorkerOptions.workerSrc = './libs/pdfjs/pdf.worker.min.js'; } catch(e){}
+        }
+      };
+      document.body.appendChild(s);
+    })();
+  </script>
+
+  <script src="app.js"></script>
+</body>
+</html>
